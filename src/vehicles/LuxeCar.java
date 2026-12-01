@@ -9,12 +9,17 @@ public class LuxeCar extends Car {
         System.out.println("Constructeur d'initialisation appelé - LUXE_CAR");
 
         this.driver = driver;
-        this.options = options;
+        this.options = options != null ? options.clone() : new String[0];
     }
 
     @Override
     public String toString() {
-        return super.toString() + String.format(", chauffeur %s, options : %s", this.driver ? "inclus" : "non inclus", String.join(", ", this.options));
+        return super.toString() + String.format(", chauffeur %s, options : %s", this.driver ? "inclus" : "non inclus", this.options.length > 0 ? String.join(", ", this.options) : "aucune");
+    }
+
+    @Override
+    public String getCategory() {
+        return "LUXE_CAR";
     }
 
     @Override

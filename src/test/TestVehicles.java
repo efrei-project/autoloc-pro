@@ -1,5 +1,11 @@
 package test;
 
+import clients.Client;
+import interfaces.Maintainable;
+import vehicles.Bike;
+import vehicles.Car;
+import vehicles.LuxeCar;
+import vehicles.Utility;
 import vehicles.Vehicle;
 
 import java.util.Scanner;
@@ -10,7 +16,7 @@ public class TestVehicles {
         Scanner scanner = new Scanner(System.in);
 
         System.out.println("=== Test constructeur par défaut ===");
-        Vehicle defaultVehicle = new Vehicle();
+        Vehicle defaultVehicle = new Car();
         defaultVehicle.displayInfo();
 
         System.out.println();
@@ -19,7 +25,7 @@ public class TestVehicles {
         String brand = scanner.nextLine();
         System.out.print("Modèle : ");
         String model = scanner.nextLine();
-        Vehicle vehicle = new Vehicle("AB-123-CD", brand, model, 35.0);
+        Car vehicle = new Car("AB-123-CD", brand, model, 35.0, 5, "Essence", false);
         vehicle.displayInfo();
 
         System.out.println();
@@ -32,7 +38,7 @@ public class TestVehicles {
 
         System.out.println();
         System.out.println("=== Test constructeur de copie ===");
-        Vehicle copy = new Vehicle(vehicle);
+        Car copy = new Car(vehicle);
         copy.displayInfo();
 
         System.out.println();
@@ -49,29 +55,96 @@ public class TestVehicles {
 
         System.out.println();
         System.out.println("=== Test == / equals() / hashCode() ===");
-        Vehicle v1 = new Vehicle("XY-999-ZZ", "Peugeot", "208", 30.0);
-        Vehicle v2 = new Vehicle("XY-999-ZZ", "Citroën", "C3", 32.0);
-        Vehicle v3 = new Vehicle("ZZ-000-AA", "Peugeot", "208", 30.0);
+        Car v1 = new Car("XY-999-ZZ", "Peugeot", "208", 30.0, 5, "Essence", false);
+        Car v2 = new Car("XY-999-ZZ", "Citroën", "C3", 32.0, 5, "Diesel", true);
+        Car v3 = new Car("ZZ-000-AA", "Peugeot", "208", 30.0, 5, "Essence", false);
         System.out.println("v1 == v2        : " + (v1 == v2));
         System.out.println("v1.equals(v2)   : " + v1.equals(v2));
         System.out.println("hashCode égaux  : " + (v1.hashCode() == v2.hashCode()));
         System.out.println("v1.equals(v3)   : " + v1.equals(v3));
 
         System.out.println();
-        System.out.println("=== Tableau de 3 véhicules (for-each) ===");
+        System.out.println("=== Flotte polymorphe (for-each) ===");
         Vehicle[] fleet = {
-                new Vehicle("AA-111-BB", "Renault", "Clio", 35.0),
-                new Vehicle("AA-222-BB", "Toyota", "Yaris", 38.5),
-                new Vehicle("AA-333-BB", "Tesla", "Model 3", 90.0)
+                new Car("AA-111-BB", "Renault", "Clio", 35.0, 5, "Essence", false),
+                new Bike("AA-222-BB", "Yamaha", "MT-07", 30.0, 689),
+                new Utility("AA-333-BB", "Renault", "Master", 60.0, 12.0, 1200),
+                new LuxeCar("AA-444-BB", "Mercedes", "Classe S", 250.0, 4, "Essence", true,
+                        true, new String[]{"WiFi", "Bar"})
         };
         for (Vehicle v : fleet) {
             System.out.println(v);
         }
 
         System.out.println();
+        System.out.println("=== Tarifs de location (3 jours / 7 jours) ===");
+        for (Vehicle v : fleet) {
+            System.out.printf("%-9s %s : 3 j = %.2f EUR, 7 j = %.2f EUR%n",
+                    v.getCategory(), v.getLicensePlate(), v.rentalRate(3), v.rentalRate(7));
+        }
+
+        System.out.println();
+        System.out.println("=== Assurance ===");
+        Vehicle insured = fleet[0];
+        System.out.println("Assuré avant souscription : " + insured.isInsured());
+        System.out.printf("Prime journalière : %.2f EUR%n", insured.calculateInsurancePremium());
+        insured.subscribeInsurance(500.0);
+        System.out.println("Assuré après souscription : " + insured.isInsured() + " (franchise " + insured.getDeductible() + " EUR)");
+
+        System.out.println();
+        System.out.println("=== Réservation ===");
+        Client client = new Client("Dupont", "Marie", "PERM-123456", "0612345678", 1995);
+        Vehicle reserved = fleet[1];
+        System.out.println("Disponible pour réservation : " + reserved.isAvailableForReservation());
+        reserved.reserve(client, 3);
+        System.out.println(reserved);
+        System.out.println("Disponible pour réservation : " + reserved.isAvailableForReservation());
+        reserved.reserve(client, 2);
+        reserved.releaseReservation();
+        System.out.println(reserved);
+
+        System.out.println();
+        System.out.println("=== Véhicules Maintainable nécessitant un entretien ===");
+        fleet[0].drive(12000);
+        fleet[2].drive(9500);
+        printVehiclesNeedingMaintenance(fleet);
+
+        System.out.println();
+        System.out.println("=== Entretien des véhicules concernés ===");
+        for (Vehicle v : fleet) {
+            if (v instanceof Maintainable) {
+                Maintainable m = (Maintainable) v;
+                if (m.needsMaintenance()) {
+                    m.performMaintenance();
+                    System.out.println(v);
+                }
+            }
+        }
+
+        System.out.println();
+        System.out.println("=== Après entretien ===");
+        printVehiclesNeedingMaintenance(fleet);
+
+        System.out.println();
         System.out.println("=== Compteur ===");
         System.out.println("Nombre de véhicules créés : " + Vehicle.getVehicleCount());
 
         scanner.close();
+    }
+
+    private static void printVehiclesNeedingMaintenance(Vehicle[] fleet) {
+        boolean found = false;
+        for (Vehicle v : fleet) {
+            if (v instanceof Maintainable) {
+                Maintainable m = (Maintainable) v;
+                if (m.needsMaintenance()) {
+                    System.out.println("À entretenir : " + v);
+                    found = true;
+                }
+            }
+        }
+        if (!found) {
+            System.out.println("Aucun véhicule à entretenir.");
+        }
     }
 }

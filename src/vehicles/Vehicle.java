@@ -1,18 +1,23 @@
 package vehicles;
 
+import clients.Client;
 import constants.GlobalConstants;
+import interfaces.Insurable;
+import interfaces.Reservable;
 
 import java.util.Objects;
 
-public abstract class Vehicle {
+public abstract class Vehicle implements Insurable, Reservable {
     private static int vehicleCount = 0;
 
-    private final String licensePlate;
-    private String brand;
-    private String model;
-    private int mileage;
-    private double dailyRate;
-    private VehiculeCondition condition;
+    protected final String licensePlate;
+    protected String brand;
+    protected String model;
+    protected int mileage;
+    protected double dailyRate;
+    protected VehiculeCondition condition;
+    private double deductible;
+    private boolean insured;
 
     public Vehicle() {
         System.out.println("Constructeur par défaut appelé - VEHICLE");
@@ -36,12 +41,14 @@ public abstract class Vehicle {
         vehicleCount++;
     }
 
-    public Vehicle(final Vehicle v) {
+    protected Vehicle(final Vehicle v) {
         this(Objects.requireNonNull(v, "Le véhicule à copier ne peut pas être null").licensePlate,
                 v.brand, v.model, v.dailyRate);
         System.out.println("Constructeur de copie appelé - VEHICLE");
         this.mileage = v.mileage;
         this.condition = v.condition;
+        this.deductible = v.deductible;
+        this.insured = v.insured;
     }
 
     public void drive(int km) {
@@ -59,7 +66,7 @@ public abstract class Vehicle {
                 ", modele='" + model + '\'' +
                 ", km=" + mileage +
                 ", tarif=" + dailyRate +
-                ", disponible=" + condition.equals(VehiculeCondition.AVAILABLE) +
+                ", disponible=" + isAvailable() +
                 '}');
     }
 
@@ -118,11 +125,65 @@ public abstract class Vehicle {
     }
 
     public boolean isAvailable() {
-        return condition.equals(VehiculeCondition.AVAILABLE);
+        return condition == VehiculeCondition.AVAILABLE;
+    }
+
+    public VehiculeCondition getCondition() {
+        return condition;
     }
 
     public void setCondition(VehiculeCondition condition) {
         this.condition = condition;
+    }
+
+    public double getDeductible() {
+        return deductible;
+    }
+
+    @Override
+    public double calculateInsurancePremium() {
+        return BASE_INSURANCE_RATE * dailyRate;
+    }
+
+    @Override
+    public boolean isInsured() {
+        return insured;
+    }
+
+    @Override
+    public void subscribeInsurance(double deductibleAmount) {
+        if (deductibleAmount < 0) {
+            System.out.println("Erreur : la franchise ne peut pas être négative (valeur ignorée).");
+            return;
+        }
+        this.deductible = deductibleAmount;
+        this.insured = true;
+        log("ASSURANCE SOUSCRITE (franchise " + deductibleAmount + " " + GlobalConstants.DEVISE + ")");
+    }
+
+    @Override
+    public boolean isAvailableForReservation() {
+        return condition == VehiculeCondition.AVAILABLE;
+    }
+
+    @Override
+    public void reserve(Client client, int durationDays) {
+        if (client == null || durationDays <= 0) {
+            System.out.println("Erreur : client absent ou durée invalide, réservation refusée.");
+            return;
+        }
+        if (!isAvailableForReservation()) {
+            System.out.println("Erreur : le véhicule " + licensePlate + " n'est pas disponible (" + condition + ").");
+            return;
+        }
+        this.condition = VehiculeCondition.RENTED;
+        log("RÉSERVÉ par " + client.getFullName() + " " + client.getName() + " pour " + durationDays + " jour(s)");
+    }
+
+    @Override
+    public void releaseReservation() {
+        this.condition = VehiculeCondition.AVAILABLE;
+        log("RÉSERVATION LIBÉRÉE");
     }
 
     @Override
@@ -134,7 +195,7 @@ public abstract class Vehicle {
                 mileage,
                 dailyRate,
                 GlobalConstants.DEVISE,
-                this.isAvailable() ? "DISPONIBLE" : "INDISPONIBLE"
+                condition
         );
     }
 
@@ -156,6 +217,6 @@ public abstract class Vehicle {
     public abstract String getCategory();
 
     protected void log(String action) {
-        System.out.println("[LOG] " + this.getCategory() + " " + this.licensePlate + " :" + action);
+        System.out.println("[LOG] " + this.getCategory() + " " + this.licensePlate + " : " + action);
     }
 }

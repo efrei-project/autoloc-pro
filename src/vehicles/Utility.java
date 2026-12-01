@@ -3,9 +3,10 @@ package vehicles;
 import interfaces.Maintainable;
 
 public class Utility extends Vehicle implements Maintainable {
-    final private double volume;
-    final private double capacity;
-    private int nextRevisionKm;
+    private final double volume;
+    private final double capacity;
+    private int nextRevisionKm = KM_BETWEEN_MAINTENANCES;
+
     public Utility(final String licensePlate, final String brand, final String model, final double dailyRate, final double volume, final double capacity) {
         super(licensePlate, brand, model, dailyRate);
         System.out.println("Constructeur d'initialisation appelé - UTILITY");
@@ -21,16 +22,20 @@ public class Utility extends Vehicle implements Maintainable {
 
     @Override
     public double rentalRate(int days) {
-        return days * super.getDailyRate() + 20;
+        return days * dailyRate + 20;
     }
 
     @Override
     public String getCategory() {
-        return "";
+        return "UTILITY";
     }
 
     public boolean canTransport(double mass) {
         return mass <= this.capacity;
+    }
+
+    public int getNextRevisionKm() {
+        return nextRevisionKm;
     }
 
     @Override
@@ -40,15 +45,14 @@ public class Utility extends Vehicle implements Maintainable {
 
     @Override
     public boolean needsMaintenance() {
-        return super.getMileage() >= KM_BETWEEN_MAINTENANCES;
+        return mileage >= nextRevisionKm;
     }
 
     @Override
     public void performMaintenance() {
-        super.log("MAINTENANCE");
-        super.setCondition(VehiculeCondition.MAINTENANCE);
-        nextRevisionKm = super.getMileage() + KM_BETWEEN_MAINTENANCES;
-
-        super.setCondition(VehiculeCondition.AVAILABLE);
+        condition = VehiculeCondition.MAINTENANCE;
+        log("MAINTENANCE EFFECTUÉE à " + mileage + " km");
+        nextRevisionKm = mileage + KM_BETWEEN_MAINTENANCES;
+        condition = VehiculeCondition.AVAILABLE;
     }
 }
